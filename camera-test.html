@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Access Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .warning { background-color: #fff3cd; border-color: #ffeaa7; }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        video {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+        }
+        .log {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Camera Access Diagnostic Tool</h1>
+    
+    <div class="test-section" id="browser-test">
+        <h2>1. Browser Compatibility</h2>
+        <div id="browser-results"></div>
+    </div>
+    
+    <div class="test-section" id="security-test">
+        <h2>2. Security Context</h2>
+        <div id="security-results"></div>
+    </div>
+    
+    <div class="test-section" id="camera-test">
+        <h2>3. Camera Access Test</h2>
+        <button id="test-camera-btn">Test Camera Access</button>
+        <button id="stop-camera-btn" disabled>Stop Camera</button>
+        <div id="camera-results"></div>
+        <video id="test-video" autoplay playsinline style="display: none;"></video>
+    </div>
+    
+    <div class="test-section" id="devices-test">
+        <h2>4. Available Devices</h2>
+        <button id="list-devices-btn">List Available Devices</button>
+        <div id="devices-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. Debug Log</h2>
+        <div id="debug-log" class="log"></div>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <script>
+        let currentStream = null;
+        const log = document.getElementById('debug-log');
+        
+        function addLog(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            log.textContent += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function clearLog() {
+            log.textContent = '';
+        }
+        
+        function setResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<p class="${type}">${message}</p>`;
+        }
+        
+        // Test 1: Browser Compatibility
+        function testBrowserCompatibility() {
+            const results = [];
+            
+            if (navigator.mediaDevices) {
+                results.push('✅ navigator.mediaDevices is available');
+            } else {
+                results.push('❌ navigator.mediaDevices is NOT available');
+            }
+            
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                results.push('✅ getUserMedia is available');
+            } else {
+                results.push('❌ getUserMedia is NOT available');
+            }
+            
+            if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+                results.push('✅ enumerateDevices is available');
+            } else {
+                results.push('❌ enumerateDevices is NOT available');
+            }
+            
+            const userAgent = navigator.userAgent;
+            results.push(`<br><strong>User Agent:</strong> ${userAgent}`);
+            
+            setResult('browser-results', results.join('<br>'), 
+                results.some(r => r.includes('❌')) ? 'error' : 'success');
+        }
+        
+        // Test 2: Security Context
+        function testSecurityContext() {
+            const results = [];
+            const protocol = location.protocol;
+            const hostname = location.hostname;
+            
+            results.push(`<strong>Protocol:</strong> ${protocol}`);
+            results.push(`<strong>Hostname:</strong> ${hostname}`);
+            
+            const isSecure = protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1';
+            
+            if (isSecure) {
+                results.push('✅ Secure context - Camera access should work');
+                setResult('security-results', results.join('<br>'), 'success');
+            } else {
+                results.push('❌ Insecure context - Camera access will be blocked');
+                results.push('<br><strong>Solution:</strong> Use HTTPS or localhost/127.0.0.1');
+                setResult('security-results', results.join('<br>'), 'error');
+            }
+        }
+        
+        // Test 3: Camera Access
+        async function testCameraAccess() {
+            const button = document.getElementById('test-camera-btn');
+            const stopButton = document.getElementById('stop-camera-btn');
+            const video = document.getElementById('test-video');
+            
+            button.disabled = true;
+            addLog('Testing camera access...');
+            
+            try {
+                const constraints = {
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+                
+                addLog(`Requesting camera with constraints: ${JSON.stringify(constraints)}`);
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                video.srcObject = currentStream;
+                video.style.display = 'block';
+                stopButton.disabled = false;
+                
+                addLog('✅ Camera access successful!');
+                setResult('camera-results', '✅ Camera access successful! Video should be visible above.', 'success');
+                
+            } catch (error) {
+                addLog(`❌ Camera access failed: ${error.name} - ${error.message}`);
+                
+                let errorMessage = `❌ Camera access failed: ${error.name}`;
+                let solution = '';
+                
+                switch (error.name) {
+                    case 'NotAllowedError':
+                        solution = '<br><strong>Solution:</strong> Allow camera access in browser settings and refresh the page.';
+                        break;
+                    case 'NotFoundError':
+                        solution = '<br><strong>Solution:</strong> No camera found. Connect a camera or check if it\'s being used by another application.';
+                        break;
+                    case 'NotSupportedError':
+                        solution = '<br><strong>Solution:</strong> Camera not supported in this browser. Try Chrome, Firefox, or Edge.';
+                        break;
+                    case 'OverconstrainedError':
+                        solution = '<br><strong>Solution:</strong> Camera constraints cannot be satisfied. The camera may not support the requested resolution.';
+                        break;
+                    default:
+                        solution = `<br><strong>Error details:</strong> ${error.message}`;
+                }
+                
+                setResult('camera-results', errorMessage + solution, 'error');
+            } finally {
+                button.disabled = false;
+            }
+        }
+        
+        // Test 4: List Devices
+        async function listDevices() {
+            addLog('Enumerating available devices...');
+            
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                const audioDevices = devices.filter(device => device.kind === 'audioinput');
+                
+                let results = [];
+                results.push(`<strong>Video Devices (${videoDevices.length}):</strong>`);
+                
+                if (videoDevices.length === 0) {
+                    results.push('❌ No video devices found');
+                } else {
+                    videoDevices.forEach((device, index) => {
+                        results.push(`${index + 1}. ${device.label || 'Unknown Camera'} (${device.deviceId.substring(0, 8)}...)`);
+                    });
+                }
+                
+                results.push(`<br><strong>Audio Devices (${audioDevices.length}):</strong>`);
+                if (audioDevices.length === 0) {
+                    results.push('No audio devices found');
+                } else {
+                    audioDevices.forEach((device, index) => {
+                        results.push(`${index + 1}. ${device.label || 'Unknown Microphone'} (${device.deviceId.substring(0, 8)}...)`);
+                    });
+                }
+                
+                setResult('devices-results', results.join('<br>'), 'success');
+                addLog(`Found ${videoDevices.length} video devices and ${audioDevices.length} audio devices`);
+                
+            } catch (error) {
+                addLog(`❌ Failed to enumerate devices: ${error.message}`);
+                setResult('devices-results', `❌ Failed to enumerate devices: ${error.message}`, 'error');
+            }
+        }
+        
+        // Stop camera
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+                
+                const video = document.getElementById('test-video');
+                video.srcObject = null;
+                video.style.display = 'none';
+                
+                document.getElementById('test-camera-btn').disabled = false;
+                document.getElementById('stop-camera-btn').disabled = true;
+                
+                addLog('Camera stopped');
+                setResult('camera-results', 'Camera stopped', 'info');
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('test-camera-btn').addEventListener('click', testCameraAccess);
+        document.getElementById('stop-camera-btn').addEventListener('click', stopCamera);
+        document.getElementById('list-devices-btn').addEventListener('click', listDevices);
+        
+        // Run initial tests
+        window.addEventListener('load', () => {
+            addLog('Camera diagnostic tool loaded');
+            testBrowserCompatibility();
+            testSecurityContext();
+        });
+    </script>
+</body>
+</html>

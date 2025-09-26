@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Camera Test</title>
+</head>
+<body>
+    <h1>Simple Camera Test</h1>
+    <button id="testBtn">Test Camera</button>
+    <div id="result"></div>
+    <video id="video" autoplay playsinline style="display:none;"></video>
+    
+    <script>
+        document.getElementById('testBtn').onclick = async function() {
+            const result = document.getElementById('result');
+            const video = document.getElementById('video');
+            
+            try {
+                console.log('Requesting camera access...');
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                console.log('Camera access granted!');
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                result.innerHTML = '<p style="color: green;">✅ Camera access successful!</p>';
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                result.innerHTML = `<p style="color: red;">❌ Error: ${error.name} - ${error.message}</p>`;
+            }
+        };
+    </script>
+</body>
+</html>

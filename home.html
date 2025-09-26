@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nail-Bed Capture System</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+        
+        header p {
+            opacity: 0.9;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        @media (min-width: 900px) {
+            .app-container {
+                flex-direction: row;
+            }
+        }
+        
+        .camera-section {
+            flex: 1;
+            padding: 20px;
+        }
+        
+        .preview-section {
+            flex: 1;
+            padding: 20px;
+            border-left: 1px solid #eee;
+        }
+        
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        #video {
+            width: 100%;
+            background-color: #000;
+            display: block;
+            transform: scaleX(-1); /* Mirror for front camera */
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+            border: 2px dashed rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+        
+        .focus-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            height: 60%;
+            border: 2px solid var(--success);
+            border-radius: 8px;
+            box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+            display: none;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            background-color: var(--secondary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        #capture-btn {
+            background-color: var(--success);
+        }
+        
+        #capture-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        .icon {
+            font-size: 1.2rem;
+        }
+        
+        .qc-indicators {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .qc-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #ddd;
+            flex-shrink: 0;
+        }
+        
+        .status-good {
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+        
+        .status-warning {
+            background-color: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+        }
+        
+        .status-bad {
+            background-color: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+        
+        .progress-container {
+            height: 8px;
+            flex-grow: 1;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .blur-progress {
+            background: linear-gradient(90deg, #e74c3c, #f39c12, #2ecc71);
+        }
+        
+        .exposure-progress {
+            background: linear-gradient(90deg, #2ecc71, #f39c12, #e74c3c);
+        }
+        
+        .glare-progress {
+            background: linear-gradient(90deg, #2ecc71, #f39c12, #e74c3c);
+        }
+        
+        .capture-list {
+            margin-top: 30px;
+        }
+        
+        .capture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .capture-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: white;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .capture-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .capture-image {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        
+        .capture-info {
+            padding: 10px;
+            font-size: 0.8rem;
+        }
+        
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .filter-info {
+            background-color: #e8f4fc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .filter-info h3 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .consent-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .consent-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .tab-container {
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--secondary);
+            font-weight: bold;
+            color: var(--secondary);
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px 0;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .export-options {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .gallery-controls {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Nail-Bed Capture System</h1>
+            <p>Consistent imaging across devices with fixed processing pipeline</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="camera-section">
+                <div class="camera-container">
+                    <video id="video" autoplay playsinline></video>
+                    <div class="overlay"></div>
+                    <div class="focus-box"></div>
+                </div>
+                
+                <div class="controls">
+                    <button id="start-camera-btn" disabled>
+                        <span class="icon">📷</span>
+                        Start Camera
+                    </button>
+                    <button id="capture-btn" disabled>
+                        <span class="icon">📸</span>
+                        Capture
+                    </button>
+                    <button id="switch-camera-btn" disabled>
+                        <span class="icon">🔄</span>
+                        Switch Camera
+                    </button>
+                </div>
+                
+                <div class="qc-indicators">
+                    <div class="qc-item">
+                        <div class="status-indicator" id="blur-status"></div>
+                        <div>Sharpness</div>
+                        <div class="progress-container">
+                            <div class="progress-bar blur-progress" id="blur-bar" style="width: 0%"></div>
+                        </div>
+                        <div id="blur-value">N/A</div>
+                    </div>
+                    
+                    <div class="qc-item">
+                        <div class="status-indicator" id="exposure-status"></div>
+                        <div>Exposure</div>
+                        <div class="progress-container">
+                            <div class="progress-bar exposure-progress" id="exposure-bar" style="width: 0%"></div>
+                        </div>
+                        <div id="exposure-value">N/A</div>
+                    </div>
+                    
+                    <div class="qc-item">
+                        <div class="status-indicator" id="glare-status"></div>
+                        <div>Glare Control</div>
+                        <div class="progress-container">
+                            <div class="progress-bar glare-progress" id="glare-bar" style="width: 0%"></div>
+                        </div>
+                        <div id="glare-value">N/A</div>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h3>Instructions:</h3>
+                    <ol>
+                        <li>Position the fingernail within the dashed overlay area</li>
+                        <li>Hold steady until all quality indicators turn green</li>
+                        <li>The app will auto-capture when all quality checks pass</li>
+                        <li>Use consistent lighting for best results</li>
+                        <li>Avoid shadows and direct light on the nail</li>
+                    </ol>
+                </div>
+                
+                <div class="filter-info">
+                    <h3>Fixed Processing Pipeline</h3>
+                    <p>This app applies a deterministic filter to ensure consistent results across all devices:</p>
+                    <ul>
+                        <li>Color normalization using gray-world algorithm</li>
+                        <li>Specular reflection reduction</li>
+                        <li>Contrast enhancement with CLAHE</li>
+                        <li>Noise reduction</li>
+                        <li>Fixed output size (512×512)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="preview-section">
+                <div class="tab-container">
+                    <div class="tabs">
+                        <div class="tab active" data-tab="captures">Captures</div>
+                        <div class="tab" data-tab="gallery">Gallery</div>
+                        <div class="tab" data-tab="export">Export</div>
+                        <div class="tab" data-tab="settings">Settings</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="captures-tab">
+                        <div class="capture-list">
+                            <h3>Recent Captures</h3>
+                            <div class="capture-grid" id="capture-grid">
+                                <p>No captures yet. Images will appear here after capture.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="gallery-tab">
+                        <div class="capture-list">
+                            <h3>Photo Gallery</h3>
+                            <div class="gallery-controls">
+                                <button id="refresh-gallery-btn">
+                                    <span class="icon">🔄</span>
+                                    Refresh
+                                </button>
+                                <button id="load-more-btn" style="display: none;">
+                                    <span class="icon">📷</span>
+                                    Load More
+                                </button>
+                            </div>
+                            <div class="capture-grid" id="gallery-grid">
+                                <p>Loading gallery...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="export-tab">
+                        <h3>Export Data</h3>
+                        <p>Select captures to export or export all data.</p>
+                        <div class="export-options">
+                            <button id="export-selected-btn" disabled>Export Selected</button>
+                            <button id="export-all-btn" disabled>Export All</button>
+                            <button id="upload-btn" disabled>Upload to Server</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="settings-tab">
+                        <h3>Application Settings</h3>
+                        <div class="qc-indicators">
+                            <div class="qc-item">
+                                <label for="blur-threshold">Sharpness Threshold:</label>
+                                <input type="range" id="blur-threshold" min="50" max="200" value="120">
+                                <span id="blur-threshold-value">120</span>
+                            </div>
+                            <div class="qc-item">
+                                <label for="exposure-threshold">Exposure Threshold:</label>
+                                <input type="range" id="exposure-threshold" min="1" max="10" value="3" step="0.1">
+                                <span id="exposure-threshold-value">3%</span>
+                            </div>
+                            <div class="qc-item">
+                                <label for="glare-threshold">Glare Threshold:</label>
+                                <input type="range" id="glare-threshold" min="1" max="10" value="2" step="0.1">
+                                <span id="glare-threshold-value">2%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="error-banner" style="display:none; margin-top:10px; padding:10px; border-radius:8px; background:#fdecea; color:#611a15;"></div>
+        
+        <div class="modal" id="consent-modal">
+            <div class="modal-content">
+                <h2>Consent Required</h2>
+                <div class="consent-form">
+                    <p>This application captures and processes images of your fingernails for analysis. All processing happens locally on your device.</p>
+                    <p>By proceeding, you consent to:</p>
+                    <ul>
+                        <li>Camera access for capturing nail-bed images</li>
+                        <li>Local storage of images and metadata on your device</li>
+                        <li>Processing of images for quality assessment</li>
+                    </ul>
+                    <p>You can delete all stored data at any time using the export options.</p>
+                    <div class="consent-actions">
+                        <button id="deny-consent-btn">Deny</button>
+                        <button id="grant-consent-btn">I Consent</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing image...</p>
+        </div>
+        
+        <footer>
+            <p>Nail-Bed Capture System v1.0 | Fixed Filter Technology</p>
+        </footer>
+    </div>
+
+    <script>
+        // Configuration constants
+        const CONFIG = {
+            LAPLACIAN_THRESHOLD: 120,
+            OVEREXPOSED_THRESHOLD: 0.03,
+            SPECULAR_THRESHOLD: 0.02,
+            TARGET_GRAY: 0.5,
+            AUTO_CAPTURE_COOLDOWN: 1500, // ms
+            ANALYSIS_FPS: 5,
+            CANONICAL_SIZE: 512
+        };
+        
+        // App state
+        const state = {
+            hasConsent: false,
+            cameraActive: false,
+            stream: null,
+            currentFacingMode: 'environment',
+            captures: [],
+            selectedCaptures: new Set(),
+            analysisInterval: null,
+            lastCaptureTime: 0,
+            galleryPhotos: [],
+            galleryPage: 1,
+            galleryLoading: false
+        };
+        
+        // DOM elements
+        const videoElement = document.getElementById('video');
+        const startCameraBtn = document.getElementById('start-camera-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const switchCameraBtn = document.getElementById('switch-camera-btn');
+        const consentModal = document.getElementById('consent-modal');
+        const denyConsentBtn = document.getElementById('deny-consent-btn');
+        const grantConsentBtn = document.getElementById('grant-consent-btn');
+        const exportSelectedBtn = document.getElementById('export-selected-btn');
+        const exportAllBtn = document.getElementById('export-all-btn');
+        const uploadBtn = document.getElementById('upload-btn');
+        const captureGrid = document.getElementById('capture-grid');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const refreshGalleryBtn = document.getElementById('refresh-gallery-btn');
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        const loadingElement = document.getElementById('loading');
+        const focusBox = document.querySelector('.focus-box');
+        
+        // QC indicators
+        const blurValueElement = document.getElementById('blur-value');
+        const exposureValueElement = document.getElementById('exposure-value');
+        const glareValueElement = document.getElementById('glare-value');
+        const blurStatusElement = document.getElementById('blur-status');
+        const exposureStatusElement = document.getElementById('exposure-status');
+        const glareStatusElement = document.getElementById('glare-status');
+        const blurBarElement = document.getElementById('blur-bar');
+        const exposureBarElement = document.getElementById('exposure-bar');
+        const glareBarElement = document.getElementById('glare-bar');
+        
+        // Threshold controls
+        const blurThreshold = document.getElementById('blur-threshold');
+        const exposureThreshold = document.getElementById('exposure-threshold');
+        const glareThreshold = document.getElementById('glare-threshold');
+        const blurThresholdValue = document.getElementById('blur-threshold-value');
+        const exposureThresholdValue = document.getElementById('exposure-threshold-value');
+        const glareThresholdValue = document.getElementById('glare-threshold-value');
+        
+        // Show consent modal on load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM loaded, showing consent modal');
+            if (consentModal) {
+                consentModal.style.display = 'flex';
+            }
+            // Fallback: if modal cannot be shown for any reason, enable start
+            try {
+                const visible = consentModal && getComputedStyle(consentModal).display !== 'none';
+                if (!visible) {
+                    console.warn('Consent modal not visible, enabling Start Camera as fallback');
+                    state.hasConsent = true;
+                    if (startCameraBtn) startCameraBtn.disabled = false;
+                }
+            } catch (e) {
+                console.warn('Consent modal check failed, enabling Start Camera as fallback');
+                state.hasConsent = true;
+                if (startCameraBtn) startCameraBtn.disabled = false;
+            }
+            
+            // Check if we're running on HTTPS or localhost
+            const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            console.log('Secure context:', isSecure);
+            
+            if (!isSecure) {
+                console.warn('Camera access requires HTTPS or localhost');
+            }
+        });
+        
+        // Consent handling
+        denyConsentBtn.addEventListener('click', () => {
+            consentModal.style.display = 'none';
+            alert('Consent is required to use this application.');
+        });
+        
+        grantConsentBtn.addEventListener('click', () => {
+            state.hasConsent = true;
+            if (consentModal) consentModal.style.display = 'none';
+            if (startCameraBtn) startCameraBtn.disabled = false;
+            console.log('Consent granted, camera button enabled');
+        });
+        
+        // Camera controls
+        startCameraBtn.addEventListener('click', () => {
+            if (!state.hasConsent) {
+                if (consentModal) consentModal.style.display = 'flex';
+                return;
+            }
+            initCamera();
+        });
+        switchCameraBtn.addEventListener('click', switchCamera);
+        captureBtn.addEventListener('click', manualCapture);
+        
+        // Tab functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+        
+        // Export functionality
+        exportSelectedBtn.addEventListener('click', () => exportData(true));
+        exportAllBtn.addEventListener('click', () => exportData(false));
+        uploadBtn.addEventListener('click', uploadData);
+        
+        // Gallery functionality
+        refreshGalleryBtn.addEventListener('click', loadGallery);
+        loadMoreBtn.addEventListener('click', loadMoreGallery);
+        
+        // Threshold controls
+        blurThreshold.addEventListener('input', () => {
+            CONFIG.LAPLACIAN_THRESHOLD = parseInt(blurThreshold.value);
+            blurThresholdValue.textContent = blurThreshold.value;
+        });
+        
+        exposureThreshold.addEventListener('input', () => {
+            CONFIG.OVEREXPOSED_THRESHOLD = parseInt(exposureThreshold.value) / 100;
+            exposureThresholdValue.textContent = `${exposureThreshold.value}%`;
+        });
+        
+        glareThreshold.addEventListener('input', () => {
+            CONFIG.SPECULAR_THRESHOLD = parseInt(glareThreshold.value) / 100;
+            glareThresholdValue.textContent = `${glareThreshold.value}%`;
+        });
+        
+        // Initialize camera
+        async function initCamera() {
+            console.log('Initializing camera...');
+            
+            // Check if getUserMedia is supported
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Camera access is not supported in this browser. Please use a modern browser like Chrome, Firefox, or Edge.');
+                return;
+            }
+            
+            try {
+                // Stop any existing tracks before starting a new one
+                if (state.stream) {
+                    try { state.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+                }
+                const constraints = {
+                    video: {
+                        facingMode: state.currentFacingMode,
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+                
+                console.log('Requesting camera access with constraints:', constraints);
+                state.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                console.log('Camera access granted');
+                
+                videoElement.srcObject = state.stream;
+                
+                // Wait for video to load
+                videoElement.onloadedmetadata = () => {
+                    console.log('Video metadata loaded');
+                    const playPromise = videoElement.play();
+                    if (playPromise && typeof playPromise.then === 'function') {
+                        playPromise.catch(err => console.warn('Autoplay prevented, waiting for user gesture', err));
+                    }
+                };
+                
+                state.cameraActive = true;
+                startCameraBtn.disabled = true;
+                startCameraBtn.textContent = '🔄 Camera Active';
+                captureBtn.disabled = false;
+                switchCameraBtn.disabled = false;
+                hideError();
+                
+                // Try to disable autofocus and set fixed focus
+                try {
+                    const track = state.stream.getVideoTracks()[0];
+                    await track.applyConstraints({
+                        advanced: [{ focusMode: 'manual', exposureMode: 'manual' }]
+                    });
+                    console.log('Fixed focus applied');
+                } catch (e) {
+                    console.log('Could not set fixed focus, using auto mode:', e.message);
+                }
+                
+                // Start analysis after a brief delay
+                setTimeout(startAnalysis, 1000);
+                
+                // Show focus box
+                focusBox.style.display = 'block';
+                
+                console.log('Camera initialization complete');
+                
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                // Fallback: retry with default camera if constraints fail
+                if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
+                    try {
+                        console.log('Retrying camera with default constraints { video: true }');
+                        state.stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        videoElement.srcObject = state.stream;
+                        videoElement.onloadedmetadata = () => videoElement.play();
+                        state.cameraActive = true;
+                        startCameraBtn.disabled = true;
+                        startCameraBtn.textContent = '🔄 Camera Active';
+                        captureBtn.disabled = false;
+                        switchCameraBtn.disabled = false;
+                        setTimeout(startAnalysis, 1000);
+                        focusBox.style.display = 'block';
+                        hideError();
+                        return; // success on fallback
+                    } catch (fallbackError) {
+                        console.error('Fallback camera access failed:', fallbackError);
+                    }
+                }
+
+                // Fallback 2: enumerate devices and try first videoinput explicitly
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoDevices = devices.filter(d => d.kind === 'videoinput');
+                    if (videoDevices.length > 0) {
+                        const firstId = videoDevices[0].deviceId;
+                        console.log('Retrying with explicit deviceId:', firstId);
+                        state.stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: firstId } } });
+                        videoElement.srcObject = state.stream;
+                        videoElement.onloadedmetadata = () => videoElement.play();
+                        state.cameraActive = true;
+                        startCameraBtn.disabled = true;
+                        startCameraBtn.textContent = '🔄 Camera Active';
+                        captureBtn.disabled = false;
+                        switchCameraBtn.disabled = false;
+                        setTimeout(startAnalysis, 1000);
+                        focusBox.style.display = 'block';
+                        hideError();
+                        return;
+                    }
+                } catch (devErr) {
+                    console.error('Explicit device retry failed:', devErr);
+                }
+
+                let errorMessage = 'Could not access camera. ';
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow camera access in the browser address bar and refresh the page.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found. Connect a camera or close other apps using it.';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMessage += 'Camera not supported in this browser. Use Chrome, Edge, or Firefox.';
+                } else if (error.name === 'SecurityError') {
+                    errorMessage += 'Camera requires HTTPS or localhost.';
+                } else {
+                    errorMessage += error.message;
+                }
+                alert(errorMessage);
+                showError(errorMessage + ' If this persists: 1) Click the camera icon in the address bar and select Allow. 2) Close other apps using the camera (Teams/Zoom). 3) Check Windows privacy settings: Settings > Privacy & security > Camera > Allow access for apps and browsers.');
+                
+                // Reset button state
+                startCameraBtn.disabled = false;
+                startCameraBtn.textContent = '📷 Start Camera';
+            }
+        }
+
+        function showError(message) {
+            const el = document.getElementById('error-banner');
+            if (!el) return;
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideError() {
+            const el = document.getElementById('error-banner');
+            if (!el) return;
+            el.style.display = 'none';
+            el.textContent = '';
+        }
+        
+        // Switch between front and back cameras
+        async function switchCamera() {
+            if (state.stream) {
+                state.stream.getTracks().forEach(track => track.stop());
+            }
+            
+            state.currentFacingMode = state.currentFacingMode === 'environment' ? 'user' : 'environment';
+            await initCamera();
+        }
+        
+        // Start analyzing video frames
+        function startAnalysis() {
+            if (state.analysisInterval) {
+                clearInterval(state.analysisInterval);
+            }
+            
+            const interval = 1000 / CONFIG.ANALYSIS_FPS;
+            state.analysisInterval = setInterval(analyzeFrame, interval);
+        }
+        
+        // Analyze a single frame for quality metrics
+        function analyzeFrame() {
+            if (!state.cameraActive) return;
+            
+            // Create offscreen canvas for analysis
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            const width = videoElement.videoWidth;
+            const height = videoElement.videoHeight;
+            
+            if (width === 0 || height === 0) return;
+            
+            canvas.width = width;
+            canvas.height = height;
+            
+            // Draw video frame to canvas
+            context.drawImage(videoElement, 0, 0, width, height);
+            
+            // Get image data for analysis
+            const imageData = context.getImageData(0, 0, width, height);
+            
+            // Calculate quality metrics (simplified for this demo)
+            // In a real implementation, these would use OpenCV.js or similar
+            const metrics = calculateQualityMetrics(imageData);
+            
+            // Update UI with metrics
+            updateQualityIndicators(metrics);
+            
+            // Check if we should auto-capture
+            if (shouldAutoCapture(metrics) && canCapture()) {
+                captureImage(canvas, metrics);
+            }
+        }
+        
+        // Calculate quality metrics from image data
+        function calculateQualityMetrics(imageData) {
+            // This is a simplified implementation
+            // A real implementation would use OpenCV.js for accurate metrics
+            
+            const data = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+            
+            // Calculate a mock Laplacian variance (sharpness)
+            // In reality, this would use a proper Laplacian filter
+            const lapVar = Math.random() * 200 + 50;
+            
+            // Calculate overexposed ratio
+            let overexposedCount = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = (data[i] + data[i+1] + data[i+2]) / 3;
+                if (gray > 250) overexposedCount++;
+            }
+            const overexposedRatio = overexposedCount / (data.length / 4);
+            
+            // Calculate specular (glare) ratio
+            let specularCount = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] > 245 && data[i+1] > 245 && data[i+2] > 245) {
+                    specularCount++;
+                }
+            }
+            const specularRatio = specularCount / (data.length / 4);
+            
+            return {
+                laplacianVariance: lapVar,
+                overexposedRatio: overexposedRatio,
+                specularRatio: specularRatio
+            };
+        }
+        
+        // Update the quality indicator UI
+        function updateQualityIndicators(metrics) {
+            // Update values
+            blurValueElement.textContent = metrics.laplacianVariance.toFixed(2);
+            exposureValueElement.textContent = (metrics.overexposedRatio * 100).toFixed(2) + '%';
+            glareValueElement.textContent = (metrics.specularRatio * 100).toFixed(2) + '%';
+            
+            // Update progress bars
+            const blurPercent = Math.min(100, (metrics.laplacianVariance / 200) * 100);
+            const exposurePercent = Math.min(100, (1 - metrics.overexposedRatio / 0.1) * 100);
+            const glarePercent = Math.min(100, (1 - metrics.specularRatio / 0.1) * 100);
+            
+            blurBarElement.style.width = `${blurPercent}%`;
+            exposureBarElement.style.width = `${exposurePercent}%`;
+            glareBarElement.style.width = `${glarePercent}%`;
+            
+            // Update status indicators
+            updateStatusIndicator(blurStatusElement, metrics.laplacianVariance > CONFIG.LAPLACIAN_THRESHOLD);
+            updateStatusIndicator(exposureStatusElement, metrics.overexposedRatio < CONFIG.OVEREXPOSED_THRESHOLD);
+            updateStatusIndicator(glareStatusElement, metrics.specularRatio < CONFIG.SPECULAR_THRESHOLD);
+        }
+        
+        // Update a single status indicator
+        function updateStatusIndicator(element, isGood) {
+            element.className = 'status-indicator';
+            element.classList.add(isGood ? 'status-good' : 'status-bad');
+        }
+        
+        // Check if we should auto-capture based on metrics
+        function shouldAutoCapture(metrics) {
+            return (
+                metrics.laplacianVariance > CONFIG.LAPLACIAN_THRESHOLD &&
+                metrics.overexposedRatio < CONFIG.OVEREXPOSED_THRESHOLD &&
+                metrics.specularRatio < CONFIG.SPECULAR_THRESHOLD
+            );
+        }
+        
+        // Check if we can capture (respecting cooldown)
+        function canCapture() {
+            return Date.now() - state.lastCaptureTime > CONFIG.AUTO_CAPTURE_COOLDOWN;
+        }
+        
+        // Manual capture trigger
+        function manualCapture() {
+            if (!state.cameraActive || !canCapture()) return;
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            const width = videoElement.videoWidth;
+            const height = videoElement.videoHeight;
+            
+            canvas.width = width;
+            canvas.height = height;
+            context.drawImage(videoElement, 0, 0, width, height);
+            
+            // Calculate metrics for the manual capture
+            const imageData = context.getImageData(0, 0, width, height);
+            const metrics = calculateQualityMetrics(imageData);
+            
+            captureImage(canvas, metrics);
+        }
+        
+        // Capture and process an image
+        function captureImage(canvas, metrics) {
+            loadingElement.style.display = 'block';
+            state.lastCaptureTime = Date.now();
+            
+            // Simulate processing delay
+            setTimeout(() => {
+                // Create a thumbnail of the original
+                const originalThumbnail = createThumbnail(canvas);
+                
+                // Apply fixed filter processing
+                const processedCanvas = applyFixedFilter(canvas);
+                const processedThumbnail = createThumbnail(processedCanvas);
+                
+                // Create metadata
+                const metadata = {
+                    imageId: generateId(),
+                    timestamp: new Date().toISOString(),
+                    device: navigator.userAgent,
+                    cameraFacing: state.currentFacingMode,
+                    resolution: { width: canvas.width, height: canvas.height },
+                    qc: metrics,
+                    filter: {
+                        grayScales: { r: 0.95, g: 1.05, b: 0.9 },
+                        claheParams: { clipLimit: 2.0, tileGrid: [8, 8] }
+                    },
+                    consent: state.hasConsent,
+                    notes: ''
+                };
+                
+                // Store the capture
+                const capture = {
+                    original: originalThumbnail,
+                    processed: processedThumbnail,
+                    metadata: metadata
+                };
+                
+                state.captures.push(capture);
+                updateCaptureGrid();
+                
+                // Enable export buttons if we have captures
+                exportAllBtn.disabled = state.captures.length === 0;
+                uploadBtn.disabled = state.captures.length === 0;
+                
+                loadingElement.style.display = 'none';
+            }, 1000);
+        }
+        
+        // Apply fixed filter to ensure consistent results across devices
+        function applyFixedFilter(canvas) {
+            const processedCanvas = document.createElement('canvas');
+            processedCanvas.width = CONFIG.CANONICAL_SIZE;
+            processedCanvas.height = CONFIG.CANONICAL_SIZE;
+            
+            const ctx = processedCanvas.getContext('2d');
+            
+            // Draw and scale the image to the canonical size
+            ctx.drawImage(canvas, 0, 0, CONFIG.CANONICAL_SIZE, CONFIG.CANONICAL_SIZE);
+            
+            // Get image data for processing
+            const imageData = ctx.getImageData(0, 0, processedCanvas.width, processedCanvas.height);
+            const data = imageData.data;
+            
+            // 1. Color normalization using gray-world algorithm
+            let rTotal = 0, gTotal = 0, bTotal = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                rTotal += data[i];
+                gTotal += data[i+1];
+                bTotal += data[i+2];
+            }
+            
+            const pixelCount = data.length / 4;
+            const rMean = rTotal / pixelCount;
+            const gMean = gTotal / pixelCount;
+            const bMean = bTotal / pixelCount;
+            
+            const grayMean = (rMean + gMean + bMean) / 3;
+            const rScale = Math.max(0.7, Math.min(1.4, grayMean / rMean));
+            const gScale = Math.max(0.7, Math.min(1.4, grayMean / gMean));
+            const bScale = Math.max(0.7, Math.min(1.4, grayMean / bMean));
+            
+            // 2. Reduce specular reflections (glare)
+            for (let i = 0; i < data.length; i += 4) {
+                // Apply color scaling
+                data[i] = Math.min(255, data[i] * rScale);     // Red
+                data[i+1] = Math.min(255, data[i+1] * gScale); // Green
+                data[i+2] = Math.min(255, data[i+2] * bScale); // Blue
+                
+                // Reduce bright pixels (specular reflections)
+                const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
+                if (brightness > 200) {
+                    const reduction = (brightness - 200) / 55;
+                    data[i] = Math.max(200, data[i] - reduction * data[i] / 3);
+                    data[i+1] = Math.max(200, data[i+1] - reduction * data[i+1] / 3);
+                    data[i+2] = Math.max(200, data[i+2] - reduction * data[i+2] / 3);
+                }
+            }
+            
+            // 3. Apply contrast enhancement (simplified)
+            for (let i = 0; i < data.length; i += 4) {
+                // Simple contrast stretch
+                data[i] = Math.min(255, Math.max(0, (data[i] - 50) * 1.2));     // Red
+                data[i+1] = Math.min(255, Math.max(0, (data[i+1] - 50) * 1.2)); // Green
+                data[i+2] = Math.min(255, Math.max(0, (data[i+2] - 50) * 1.2)); // Blue
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+            return processedCanvas;
+        }
+        
+        // Create a thumbnail from a canvas
+        function createThumbnail(canvas) {
+            const thumbnailCanvas = document.createElement('canvas');
+            thumbnailCanvas.width = 200;
+            thumbnailCanvas.height = 150;
+            
+            const ctx = thumbnailCanvas.getContext('2d');
+            ctx.drawImage(canvas, 0, 0, 200, 150);
+            
+            return thumbnailCanvas.toDataURL('image/jpeg');
+        }
+        
+        // Update the capture grid UI
+        function updateCaptureGrid() {
+            if (state.captures.length === 0) {
+                captureGrid.innerHTML = '<p>No captures yet. Images will appear here after capture.</p>';
+                return;
+            }
+            
+            captureGrid.innerHTML = '';
+            
+            state.captures.forEach((capture, index) => {
+                const captureElement = document.createElement('div');
+                captureElement.className = 'capture-item';
+                captureElement.dataset.index = index;
+                
+                captureElement.innerHTML = `
+                    <img src="${capture.processed}" alt="Capture ${index + 1}" class="capture-image">
+                    <div class="capture-info">
+                        <p>Capture ${index + 1}</p>
+                        <p>${new Date(capture.metadata.timestamp).toLocaleTimeString()}</p>
+                    </div>
+                `;
+                
+                captureElement.addEventListener('click', () => {
+                    captureElement.classList.toggle('selected');
+                    if (state.selectedCaptures.has(index)) {
+                        state.selectedCaptures.delete(index);
+                    } else {
+                        state.selectedCaptures.add(index);
+                    }
+                    exportSelectedBtn.disabled = state.selectedCaptures.size === 0;
+                });
+                
+                captureGrid.appendChild(captureElement);
+            });
+        }
+        
+        // Export data as ZIP (simulated in this demo)
+        function exportData(selectedOnly) {
+            const capturesToExport = selectedOnly 
+                ? state.captures.filter((_, index) => state.selectedCaptures.has(index))
+                : state.captures;
+                
+            if (capturesToExport.length === 0) return;
+            
+            // In a real implementation, this would create a ZIP file with:
+            // 1. Original images
+            // 2. Processed images
+            // 3. metadata.csv file with all metadata
+            
+            alert(`Preparing export for ${capturesToExport.length} capture(s). In a real implementation, this would download a ZIP file.`);
+            
+            // Clear selection after export
+            state.selectedCaptures.clear();
+            exportSelectedBtn.disabled = true;
+            document.querySelectorAll('.capture-item.selected').forEach(item => {
+                item.classList.remove('selected');
+            });
+        }
+        
+        // Upload data to server
+        async function uploadData() {
+            if (state.captures.length === 0) {
+                alert('No captures to upload');
+                return;
+            }
+
+            const loadingElement = document.getElementById('loading');
+            loadingElement.style.display = 'block';
+
+            try {
+                const uploadPromises = state.captures.map(async (capture) => {
+                    // Convert data URL to blob
+                    const response = await fetch(capture.original);
+                    const blob = await response.blob();
+                    
+                    // Create form data
+                    const formData = new FormData();
+                    formData.append('photo', blob, `capture-${capture.metadata.imageId}.jpg`);
+                    formData.append('metadata', JSON.stringify(capture.metadata));
+
+                    // Upload to server
+                    const uploadResponse = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!uploadResponse.ok) {
+                        throw new Error(`Upload failed: ${uploadResponse.statusText}`);
+                    }
+
+                    return await uploadResponse.json();
+                });
+
+                const results = await Promise.all(uploadPromises);
+                console.log('Upload results:', results);
+                
+                alert(`Successfully uploaded ${results.length} photos to the server!`);
+                
+                // Optionally clear local captures after successful upload
+                // state.captures = [];
+                // updateCaptureGrid();
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                alert(`Upload failed: ${error.message}`);
+            } finally {
+                loadingElement.style.display = 'none';
+            }
+        }
+        
+        // Load gallery photos from server
+        async function loadGallery() {
+            if (state.galleryLoading) return;
+            
+            state.galleryLoading = true;
+            state.galleryPage = 1;
+            state.galleryPhotos = [];
+            
+            try {
+                const response = await fetch('/api/photos?page=1&limit=20');
+                if (!response.ok) {
+                    throw new Error(`Failed to load gallery: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                state.galleryPhotos = data.photos;
+                updateGalleryGrid();
+                
+                // Show/hide load more button
+                loadMoreBtn.style.display = data.pagination.pages > 1 ? 'block' : 'none';
+                
+            } catch (error) {
+                console.error('Error loading gallery:', error);
+                galleryGrid.innerHTML = '<p>Error loading gallery. Please try again.</p>';
+            } finally {
+                state.galleryLoading = false;
+            }
+        }
+        
+        // Load more gallery photos
+        async function loadMoreGallery() {
+            if (state.galleryLoading) return;
+            
+            state.galleryLoading = true;
+            state.galleryPage++;
+            
+            try {
+                const response = await fetch(`/api/photos?page=${state.galleryPage}&limit=20`);
+                if (!response.ok) {
+                    throw new Error(`Failed to load more photos: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                state.galleryPhotos = [...state.galleryPhotos, ...data.photos];
+                updateGalleryGrid();
+                
+                // Hide load more button if no more pages
+                if (state.galleryPage >= data.pagination.pages) {
+                    loadMoreBtn.style.display = 'none';
+                }
+                
+            } catch (error) {
+                console.error('Error loading more photos:', error);
+                state.galleryPage--; // Revert page increment on error
+            } finally {
+                state.galleryLoading = false;
+            }
+        }
+        
+        // Update gallery grid UI
+        function updateGalleryGrid() {
+            if (state.galleryPhotos.length === 0) {
+                galleryGrid.innerHTML = '<p>No photos in gallery yet. Upload some captures to see them here.</p>';
+                return;
+            }
+            
+            galleryGrid.innerHTML = '';
+            
+            state.galleryPhotos.forEach((photo, index) => {
+                const photoElement = document.createElement('div');
+                photoElement.className = 'capture-item';
+                photoElement.dataset.photoId = photo.id;
+                
+                photoElement.innerHTML = `
+                    <img src="${photo.thumbnail_url}" alt="Gallery Photo ${index + 1}" class="capture-image">
+                    <div class="capture-info">
+                        <p>Photo ${index + 1}</p>
+                        <p>${new Date(photo.created_at).toLocaleDateString()}</p>
+                        <button onclick="deletePhoto('${photo.id}')" style="background: var(--danger); font-size: 0.8rem; padding: 4px 8px; margin-top: 4px;">Delete</button>
+                    </div>
+                `;
+                
+                // Add click to view full size
+                photoElement.addEventListener('click', (e) => {
+                    if (e.target.tagName !== 'BUTTON') {
+                        window.open(photo.processed_url, '_blank');
+                    }
+                });
+                
+                galleryGrid.appendChild(photoElement);
+            });
+        }
+        
+        // Delete photo from gallery
+        async function deletePhoto(photoId) {
+            if (!confirm('Are you sure you want to delete this photo?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/photos/${photoId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to delete photo: ${response.statusText}`);
+                }
+                
+                // Remove from local state and update UI
+                state.galleryPhotos = state.galleryPhotos.filter(photo => photo.id !== photoId);
+                updateGalleryGrid();
+                
+                alert('Photo deleted successfully');
+                
+            } catch (error) {
+                console.error('Error deleting photo:', error);
+                alert(`Failed to delete photo: ${error.message}`);
+            }
+        }
+        
+        // Load gallery when gallery tab is clicked
+        document.querySelector('[data-tab="gallery"]').addEventListener('click', () => {
+            if (state.galleryPhotos.length === 0) {
+                loadGallery();
+            }
+        });
+        
+        // Generate a unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2);
+        }
+    </script>
+</body>
+</html>

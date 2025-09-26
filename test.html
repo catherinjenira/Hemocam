@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        video {
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #000;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Camera Test Page</h1>
+    
+    <div class="test-section">
+        <h2>Browser Compatibility Test</h2>
+        <div id="browser-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Camera Access Test</h2>
+        <button id="test-camera">Test Camera Access</button>
+        <div id="camera-status"></div>
+        <video id="test-video" autoplay playsinline style="display: none;"></video>
+    </div>
+    
+    <div class="test-section">
+        <h2>Server Connection Test</h2>
+        <button id="test-server">Test Server Connection</button>
+        <div id="server-status"></div>
+    </div>
+
+    <script>
+        // Browser compatibility test
+        function testBrowserCompatibility() {
+            const status = document.getElementById('browser-status');
+            const tests = [];
+            
+            // Check getUserMedia support
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                tests.push('✅ getUserMedia supported');
+            } else {
+                tests.push('❌ getUserMedia not supported');
+            }
+            
+            // Check HTTPS/localhost
+            const isSecure = location.protocol === 'https:' || 
+                           location.hostname === 'localhost' || 
+                           location.hostname === '127.0.0.1';
+            if (isSecure) {
+                tests.push('✅ Secure context (HTTPS/localhost)');
+            } else {
+                tests.push('❌ Not secure context - camera access may be blocked');
+            }
+            
+            // Check fetch support
+            if (typeof fetch !== 'undefined') {
+                tests.push('✅ Fetch API supported');
+            } else {
+                tests.push('❌ Fetch API not supported');
+            }
+            
+            status.innerHTML = tests.map(test => `<div class="status ${test.startsWith('✅') ? 'success' : 'error'}">${test}</div>`).join('');
+        }
+        
+        // Camera access test
+        async function testCameraAccess() {
+            const status = document.getElementById('camera-status');
+            const video = document.getElementById('test-video');
+            
+            status.innerHTML = '<div class="status info">Testing camera access...</div>';
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                status.innerHTML = '<div class="status success">✅ Camera access successful!</div>';
+                
+            } catch (error) {
+                let errorMsg = '❌ Camera access failed: ';
+                if (error.name === 'NotAllowedError') {
+                    errorMsg += 'Permission denied. Please allow camera access.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMsg += 'No camera found.';
+                } else {
+                    errorMsg += error.message;
+                }
+                status.innerHTML = `<div class="status error">${errorMsg}</div>`;
+            }
+        }
+        
+        // Server connection test
+        async function testServerConnection() {
+            const status = document.getElementById('server-status');
+            
+            status.innerHTML = '<div class="status info">Testing server connection...</div>';
+            
+            try {
+                const response = await fetch('/api/health');
+                if (response.ok) {
+                    const data = await response.json();
+                    status.innerHTML = `<div class="status success">✅ Server connected! Status: ${data.status}</div>`;
+                } else {
+                    status.innerHTML = `<div class="status error">❌ Server responded with status: ${response.status}</div>`;
+                }
+            } catch (error) {
+                status.innerHTML = `<div class="status error">❌ Server connection failed: ${error.message}</div>`;
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('test-camera').addEventListener('click', testCameraAccess);
+        document.getElementById('test-server').addEventListener('click', testServerConnection);
+        
+        // Run browser compatibility test on load
+        window.addEventListener('load', () => {
+            testBrowserCompatibility();
+            testServerConnection();
+        });
+    </script>
+</body>
+</html>
